@@ -1,4 +1,6 @@
 spring:
+  config:
+    import: "optional:file:.env[.properties]"
   datasource:
     url: jdbc:mysql://localhost:3307/ewallet
     username: ${DB_USERNAME}
@@ -11,4 +13,4 @@ spring:
     problemdetails:
       enabled: true        # clean JSON errors
 app:
-  jwt-secret: ${JWT_SECRET:dev-only-secret-change-me-32-bytes-min}
+  jwt-secret: ${JWT_SECRET}
