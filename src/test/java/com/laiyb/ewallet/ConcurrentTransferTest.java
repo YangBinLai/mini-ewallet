@@ -53,6 +53,21 @@ class ConcurrentTransferTest {
         assertThat(balanceOf(ali)).isEqualByComparingTo("100");
     }
 
+    @Test
+    void payingEachOtherDoesNotDeadlock() {
+        String lai = newUser("lai", "1000.00");
+        String ali = newUser("ali", "1000.00");
+        Long laiId = idOf(lai);
+        Long aliId = idOf(ali);
+
+        runAtOnce(50,
+                () -> service.transfer(laiId, ali, new BigDecimal("1.00")),
+                () -> service.transfer(aliId, lai, new BigDecimal("1.00")));
+
+        assertThat(unexpected).isEmpty();
+        assertThat(balanceOf(lai).add(balanceOf(ali))).isEqualByComparingTo("2000");
+    }
+
     // Starts every task at the same moment and waits for all of them
     void runAtOnce(int times, Runnable... tasks) {
         CountDownLatch start = new CountDownLatch(1);

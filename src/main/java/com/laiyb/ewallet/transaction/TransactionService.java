@@ -29,7 +29,7 @@ public class TransactionService {
 
     @Transactional
     public TransactionResponse topUp(Long userId, BigDecimal amount) {
-        Wallet wallet = walletOf(userId);
+        Wallet wallet = lockWallet(userId);
         wallet.credit(amount);
 
         var tx = transactions.save(new WalletTransaction(TransactionType.TOP_UP, amount));
@@ -47,8 +47,18 @@ public class TransactionService {
                     HttpStatus.BAD_REQUEST, "Cannot transfer to yourself");
         }
 
-        Wallet from = walletOf(senderId);
-        Wallet to = walletOf(recipient.getId());
+//        Wallet from = lockWallet(senderId);
+//        Wallet to = lockWallet(recipient.getId());
+        Long recipientId = recipient.getId();
+        Wallet from;
+        Wallet to;
+        if (senderId < recipientId) {
+            from = lockWallet(senderId);
+            to = lockWallet(recipientId);
+        } else {
+            to = lockWallet(recipientId);
+            from = lockWallet(senderId);
+        }
         from.debit(amount);
         to.credit(amount);
 
@@ -58,8 +68,13 @@ public class TransactionService {
         return new TransactionResponse(tx.getId(), from.getBalance());
     }
 
-    private Wallet walletOf(Long userId) {
-        return wallets.findByUserId(userId)
+//    private Wallet walletOf(Long userId) {
+//        return wallets.findByUserId(userId)
+//                .orElseThrow(() -> new ResponseStatusException(
+//                        HttpStatus.NOT_FOUND, "Wallet not found"));
+//    }
+    private Wallet lockWallet(Long userId) {
+        return wallets.findByUserIdForUpdate(userId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Wallet not found"));
     }
